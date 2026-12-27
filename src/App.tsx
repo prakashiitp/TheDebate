@@ -1,5 +1,15 @@
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { getOrCreateGuestSession } from './lib/auth'
+import { getMyProfile } from './lib/profiles'
+import { joinQueue, tryMatchmaking, checkMatchStatus } from './lib/matching'
+import { cancelQueue } from './lib/matching'
+import DebateRoom from './components/DebateRoom'
+import {
+  createTopic,
+  getTopics,
+  type Topic as DatabaseTopic,
+} from './lib/topics'
 
-import { useMemo, useState, type FormEvent } from 'react'
 import {
   ArrowDownRight,
   ArrowRight,
@@ -13,10 +23,11 @@ import {
   Users,
   X,
 } from 'lucide-react'
+
 import './index.css'
 
 type Topic = {
-  id: number
+  id: string
   category: string
   title: string
   description: string
@@ -26,74 +37,26 @@ type Topic = {
   accent: string
 }
 
-const initialTopics: Topic[] = [
-  {
-    id: 1,
-    category: 'Technology',
-    title: 'Will AI create more jobs than it replaces?',
-    description:
-      'Artificial intelligence is changing the way we work. Will it create more opportunities or leave millions behind?',
-    sideA: 'Yes, it will',
-    sideB: 'No, it won’t',
-    interested: 128,
-    accent: 'orange',
-  },
-  {
-    id: 2,
-    category: 'Society',
-    title: 'Is social media doing more harm than good?',
-    description:
-      'From connection to comparison, is social media making our lives better or worse?',
-    sideA: 'More good',
-    sideB: 'More harm',
-    interested: 94,
-    accent: 'red',
-  },
-  {
-    id: 3,
-    category: 'Education',
-    title: 'Should college education be free for everyone?',
-    description:
-      'Should higher education be a public right, or should students share the cost?',
-    sideA: 'Absolutely',
-    sideB: 'Not necessarily',
-    interested: 76,
-    accent: 'blue',
-  },
-  {
-    id: 4,
-    category: 'Technology',
-    title: 'Should programming be taught in every school?',
-    description:
-      'Is coding a fundamental skill everyone should learn, like reading and mathematics?',
-    sideA: 'Yes, essential',
-    sideB: 'Not for everyone',
-    interested: 61,
-    accent: 'green',
-  },
-  {
-    id: 5,
-    category: 'Politics',
-    title: 'Should voting be mandatory?',
-    description:
-      'Would mandatory voting strengthen democracy or take away personal freedom?',
-    sideA: 'Make it mandatory',
-    sideB: 'Keep it optional',
-    interested: 52,
-    accent: 'purple',
-  },
-  {
-    id: 6,
-    category: 'Lifestyle',
-    title: 'Is working remotely better than working in an office?',
-    description:
-      'Flexibility versus collaboration. Which environment helps people do their best work?',
-    sideA: 'Remote is better',
-    sideB: 'Office is better',
-    interested: 43,
-    accent: 'yellow',
-  },
-]
+function mapDatabaseTopic(topic: DatabaseTopic): Topic {
+  const accents: Record<string, string> = {
+    Technology: 'orange',
+    Society: 'red',
+    Education: 'blue',
+    Politics: 'purple',
+    Lifestyle: 'yellow',
+  }
+
+  return {
+    id: topic.id,
+    category: topic.category,
+    title: topic.title,
+    description: topic.description ?? '',
+    sideA: topic.side_a,
+    sideB: topic.side_b,
+    interested: 0,
+    accent: accents[topic.category] ?? 'orange',
+  }
+}
 
 const categories = [
   'All topics',
@@ -104,8 +67,44 @@ const categories = [
   'Lifestyle',
 ]
 
+const adjectives = [
+  'curious',
+  'silent',
+  'pixel',
+  'bold',
+  'hidden',
+  'cosmic',
+  'clever',
+  'random',
+]
+
+const nouns = [
+  'mind',
+  'ghost',
+  'thinker',
+  'wanderer',
+  'owl',
+  'fox',
+  'observer',
+  'voice',
+]
+function generateUsername(userId: string) {
+  const seed = userId.replace(/-/g, '').slice(0, 8)
+  const first = parseInt(seed.slice(0, 4), 16)
+  const second = parseInt(seed.slice(4, 8), 16)
+
+  return `${adjectives[first % adjectives.length]}_${nouns[second % nouns.length]}`
+}
+
 function App() {
-  const [topics, setTopics] = useState(initialTopics)
+  const [guestUsername, setGuestUsername] = useState('')
+  const [authLoading, setAuthLoading] = useState(true)
+  const [authError, setAuthError] = useState('')
+
+  const [topics, setTopics] = useState<Topic[]>([])
+  const [topicsLoading, setTopicsLoading] = useState(true)
+  const [topicsError, setTopicsError] = useState('')
+  const [isCreatingTopic, setIsCreatingTopic] = useState(false)
   const [category, setCategory] = useState('All topics')
   const [search, setSearch] = useState('')
   const [activeTopic, setActiveTopic] = useState<Topic | null>(null)
@@ -117,6 +116,78 @@ function App() {
   const [newSideA, setNewSideA] = useState('')
   const [newSideB, setNewSideB] = useState('')
   const [notice, setNotice] = useState('')
+  const [isJoiningQueue, setIsJoiningQueue] = useState(false)
+  const [isWaitingForOpponent, setIsWaitingForOpponent] = useState(false)
+  const [activeSessionId, setActiveSessionId] = useState<string | null>(null)
+
+useEffect(() => {
+  let cancelled = false
+
+  const initializeGuest = async () => {
+    try {
+      await getOrCreateGuestSession()
+
+      const profile = await getMyProfile()
+
+      if (cancelled) return
+
+      setGuestUsername(profile.username)
+      setAuthError('')
+
+      try {
+        const databaseTopics = await getTopics()
+
+        if (!cancelled) {
+          setTopics(databaseTopics.map(mapDatabaseTopic))
+          setTopicsError('')
+        }
+      } catch (error) {
+        console.error('Failed to fetch topics:', error)
+
+        if (!cancelled) {
+          setTopicsError('Unable to load topics. Please refresh the page.')
+        }
+      }
+    } catch (error) {
+      console.error('Guest initialization failed:', error)
+
+      if (!cancelled) {
+        setAuthError('Unable to connect. Please refresh the page.')
+      }
+    } finally {
+      if (!cancelled) {
+        setAuthLoading(false)
+        setTopicsLoading(false)
+      }
+    }
+  }
+
+  initializeGuest()
+
+  return () => {
+    cancelled = true
+  }
+}, [])
+
+useEffect(() => {
+  if (!isWaitingForOpponent) return
+
+  const interval = setInterval(async () => {
+    try {
+      const result = await checkMatchStatus()
+
+      if (result.matched && result.session_id) {
+        setActiveSessionId(result.session_id)
+        setIsWaitingForOpponent(false)
+        setNotice('Opponent found. Preparing your debate...')
+      }
+    } catch (error) {
+      console.error('Match status error:', error)
+    }
+  }, 3000)
+
+  return () => clearInterval(interval)
+}, [isWaitingForOpponent])
 
   const filteredTopics = useMemo(() => {
     return topics.filter((topic) => {
@@ -124,6 +195,7 @@ function App() {
         category === 'All topics' || topic.category === category
 
       const query = search.toLowerCase()
+
       const matchesSearch =
         topic.title.toLowerCase().includes(query) ||
         topic.description.toLowerCase().includes(query) ||
@@ -134,54 +206,160 @@ function App() {
   }, [topics, category, search])
 
   const handleChallenge = (topic: Topic) => {
+    if (!guestUsername) {
+      setAuthError('Please wait for your guest session to connect.')
+      return
+    }
+
     setActiveTopic(topic)
     setSelectedSide(null)
     setNotice('')
   }
 
-  const handleCreateTopic = (event: FormEvent<HTMLFormElement>) => {
+  const handleCreateTopic = async (
+    event: FormEvent<HTMLFormElement>,
+  ) => {
     event.preventDefault()
+
+    if (!guestUsername) {
+      setAuthError('Please wait for your guest session to connect.')
+      return
+    }
 
     if (
       !newTitle.trim() ||
+      newTitle.trim().length < 10 ||
       !newSideA.trim() ||
       !newSideB.trim()
     ) {
       return
     }
 
-    const topic: Topic = {
-      id: Date.now(),
-      category: newCategory,
-      title: newTitle.trim(),
-      description:
-        newDescription.trim() || 'A new conversation starts here.',
-      sideA: newSideA.trim(),
-      sideB: newSideB.trim(),
-      interested: 1,
-      accent: 'orange',
-    }
+    setIsCreatingTopic(true)
+    setTopicsError('')
 
-    setTopics((current) => [topic, ...current])
-    setCategory('All topics')
-    setSearch('')
-    setShowCreate(false)
-    setNewTitle('')
-    setNewDescription('')
-    setNewSideA('')
-    setNewSideB('')
+    try {
+      const createdTopic = await createTopic({
+        category: newCategory,
+        title: newTitle.trim(),
+        description: newDescription.trim(),
+        sideA: newSideA.trim(),
+        sideB: newSideB.trim(),
+      })
+
+      setTopics((current) => [
+        mapDatabaseTopic(createdTopic),
+        ...current,
+      ])
+
+      setCategory('All topics')
+      setSearch('')
+      setShowCreate(false)
+      setNewTitle('')
+      setNewDescription('')
+      setNewSideA('')
+      setNewSideB('')
+    } catch (error) {
+      console.error('Topic creation failed:', error)
+
+      setTopicsError(
+        error instanceof Error
+          ? error.message
+          : 'Unable to publish topic. Please try again.',
+      )
+    } finally {
+      setIsCreatingTopic(false)
+    }
   }
 
-  const startMatching = () => {
-    if (!selectedSide) return
+const startMatching = async () => {
+  if (!guestUsername) {
+    setAuthError('Please wait for your guest session to connect.')
+    return
+  }
+
+  if (!selectedSide || !activeTopic || isJoiningQueue) return
+
+  setIsJoiningQueue(true)
+  setNotice('')
+
+  try {
+    await joinQueue(
+      activeTopic.id,
+      selectedSide === 'A' ? 'side_a' : 'side_b'
+    )
+
+    setNotice('You’re in the queue. Looking for an opponent...')
+
+    // Check for an opponent.
+    const result = await tryMatchmaking()
+
+    if (result.matched && result.session_id) {
+      setActiveSessionId(result.session_id)
+      setIsWaitingForOpponent(false)
+      setNotice('Opponent found. Preparing your debate...')
+    } else {
+      setIsWaitingForOpponent(true)
+      setNotice('You’re in the queue. Waiting for someone on the opposite side.')
+    }
+  } catch (error) {
+    console.error('Matchmaking error:', error)
 
     setNotice(
-      'You’re in the queue. Waiting for someone on the opposite side.',
+      error instanceof Error
+        ? error.message
+        : 'Unable to start matchmaking. Please try again.'
     )
+  } finally {
+    setIsJoiningQueue(false)
+  }
+}
+
+const handleCancelQueue = async () => {
+  try {
+    await cancelQueue()
+    setIsWaitingForOpponent(false)
+    setNotice('')
+    setSelectedSide(null)
+  } catch (error) {
+    console.error('Cancel queue error:', error)
+    setNotice('Unable to leave the queue. Please try again.')
+  }
+}
+
+const handleCloseMatchModal = async () => {
+  if (isJoiningQueue) return
+
+  if (isWaitingForOpponent) {
+    try {
+      await cancelQueue()
+      setIsWaitingForOpponent(false)
+    } catch (error) {
+      console.error('Queue cleanup error:', error)
+      setNotice('Unable to leave the queue. Please try again.')
+      return
+    }
   }
 
-  return (
-    <main className="site-shell">
+  setActiveTopic(null)
+  setSelectedSide(null)
+  setNotice('')
+}
+
+      return (
+        <>
+          {activeSessionId ? (
+            <DebateRoom
+              sessionId={activeSessionId}
+              onLeave={() => {
+                setActiveSessionId(null)
+                setActiveTopic(null)
+                setSelectedSide(null)
+                setNotice('')
+              }}
+            />
+          ) : (
+            <main className="site-shell">
       <header className="topbar">
         <a className="brand" href="#" aria-label="TheDebate home">
           <span className="brand-mark">
@@ -203,8 +381,14 @@ function App() {
           <span className="guest-identity">
             <span className="guest-avatar">?</span>
             <span>
-              <strong>curious_mind</strong>
-              <small>Anonymous guest</small>
+              <strong>
+                {authLoading
+                  ? 'connecting...'
+                  : guestUsername || 'guest'}
+              </strong>
+              <small>
+                {authError ? 'Connection error' : 'Anonymous guest'}
+              </small>
             </span>
           </span>
 
@@ -357,6 +541,19 @@ function App() {
             </label>
           </div>
 
+          {topicsLoading && (
+            <div className="empty-state">
+              <strong>Loading conversations...</strong>
+            </div>
+          )}
+
+          {topicsError && (
+            <div className="empty-state">
+              <strong>Something went wrong</strong>
+              <span>{topicsError}</span>
+            </div>
+          )}
+
           <div className="topics-grid">
             {filteredTopics.slice(0, 6).map((topic) => (
               <article
@@ -404,7 +601,7 @@ function App() {
             ))}
           </div>
 
-          {filteredTopics.length === 0 && (
+          {!topicsLoading && !topicsError && filteredTopics.length === 0 && (
             <div className="empty-state">
               <Search size={24} />
               <strong>No topics found</strong>
@@ -425,7 +622,7 @@ function App() {
       {activeTopic && (
         <div
           className="modal-backdrop"
-          onClick={() => setActiveTopic(null)}
+          onClick={handleCloseMatchModal}
         >
           <section
             className="modal-card"
@@ -433,7 +630,7 @@ function App() {
           >
             <button
               className="modal-close"
-              onClick={() => setActiveTopic(null)}
+              onClick={handleCloseMatchModal}
               aria-label="Close"
             >
               <X size={18} />
@@ -470,19 +667,40 @@ function App() {
               </button>
             </div>
 
-            {notice ? (
-              <div className="matching-notice">
-                <span className="matching-dot" />
-                <span>{notice}</span>
-              </div>
-            ) : (
-              <button
-                className="primary-button modal-submit"
-                disabled={!selectedSide}
-                onClick={startMatching}
-              >
-                Find my opponent <ArrowRight size={16} />
-              </button>
+{notice ? (
+  <div className="matching-notice">
+    <span className="matching-dot" />
+    <span>{notice}</span>
+
+    {isWaitingForOpponent && (
+      <button
+        type="button"
+        className="text-button"
+        onClick={handleCancelQueue}
+      >
+        Cancel queue
+      </button>
+    )}
+  </div>
+) : (
+<button
+  className="primary-button modal-submit"
+  disabled={
+    !selectedSide ||
+    authLoading ||
+    !guestUsername ||
+    isJoiningQueue
+  }
+  onClick={startMatching}
+>
+  {isJoiningQueue ? (
+    'Joining queue...'
+  ) : (
+    <>
+      Find my opponent <ArrowRight size={16} />
+    </>
+  )}
+</button>
             )}
 
             <p className="privacy-note">
@@ -520,7 +738,8 @@ function App() {
                 Topic title
                 <input
                   required
-                  maxLength={100}
+                  minLength={10}
+                  maxLength={150}
                   value={newTitle}
                   onChange={(event) => setNewTitle(event.target.value)}
                   placeholder="What do you want to debate?"
@@ -578,8 +797,9 @@ function App() {
               <button
                 className="primary-button modal-submit"
                 type="submit"
+                disabled={authLoading || !guestUsername || isCreatingTopic}
               >
-                Publish topic <ArrowRight size={16} />
+                {isCreatingTopic ? 'Publishing...' : 'Publish topic'} <ArrowRight size={16} />
               </button>
             </form>
 
@@ -589,7 +809,9 @@ function App() {
           </section>
         </div>
       )}
-    </main>
+      </main>
+    )}
+  </>
   )
 }
 
