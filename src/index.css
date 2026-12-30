@@ -1036,406 +1036,916 @@ a {
     white-space: nowrap;
 }
 
-/* =========================================
-   DEBATE ROOM
-========================================= */
-
-.debate-room {
-    width: min(100% - 48px, 1040px);
-    min-height: 100vh;
-    margin: 0 auto;
-    padding: 22px 0 35px;
-    color: var(--ink);
-}
-
-.debate-room-header {
-    min-height: 68px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 12px 20px;
-    background: var(--card);
-    border: 1px solid var(--ink);
-    box-shadow: 3px 3px 0 var(--ink);
-}
-
-.debate-room-header span,
-.debate-room-content>span,
-.debate-chat-header>div>span {
-    color: #a24d2d;
-    font: 10px var(--mono);
-    letter-spacing: 1px;
-}
-
-.debate-room-header h1 {
-    margin: 4px 0 0;
-    font: 600 23px var(--serif);
-}
-
-.debate-room-header button {
-    min-height: 36px;
-    padding: 0 13px;
-    color: var(--ink);
-    background: transparent;
-    border: 1px solid var(--ink);
-    font-size: 11px;
-    font-weight: 700;
-}
-
-.debate-room-header button:hover {
-    color: var(--card);
-    background: var(--ink);
-}
-
-.debate-room-content {
-    margin-top: 3px;
-    padding: 30px;
-    background: rgba(255, 248, 235, .9);
-    border: 1px solid var(--ink);
-    border-top: 0;
-}
-
-.debate-room-content>h1 {
-    margin: 10px 0 6px;
-    font: 600 clamp(30px, 5vw, 43px)/1.15 var(--serif);
-    letter-spacing: -1px;
-}
-
-.debate-room-content>p {
-    color: var(--muted);
-    font-size: 12px;
-    line-height: 1.7;
-}
-
-.debate-sides {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 14px;
-    margin-top: 25px;
-}
-
-.debate-sides article {
-    min-width: 0;
-    padding: 20px;
-    background: #f8eedc;
-    border: 1px solid var(--line);
-}
-
-.debate-sides article:first-child {
-    border-top: 3px solid var(--green);
-}
-
-.debate-sides article:last-child {
-    border-top: 3px solid var(--orange);
-}
-
-.debate-sides article>span,
-.debate-participants>div>span {
-    color: var(--muted);
-    font: 9px var(--mono);
-    letter-spacing: .8px;
-}
-
-.debate-sides h2 {
-    margin: 12px 0;
-    font: 600 21px/1.3 var(--serif);
-    overflow-wrap: anywhere;
-}
-
-.debate-sides article p {
-    margin: 0;
-    color: var(--muted);
-    font: 10px var(--mono);
-}
-
-.debate-participants {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 14px;
-    margin-top: 14px;
-}
-
-.debate-participants>div {
-    padding: 17px 19px;
-    background: var(--card);
-    border: 1px solid var(--line);
-}
-
-.debate-participants h3 {
-    margin: 9px 0 4px;
-    font-size: 13px;
-    overflow-wrap: anywhere;
-}
-
-.debate-participants p {
-    margin: 0;
-    color: var(--muted);
-    font: 10px var(--mono);
-}
 
 /* =========================================
-   LIVE CHAT
+   THE DEBATE — ONE SCREEN LAYOUT
+   Global viewport: no page scrolling
 ========================================= */
 
-.debate-chat {
-    margin-top: 25px;
-    background: var(--card);
-    border: 1px solid var(--ink);
-    box-shadow: 3px 3px 0 var(--ink);
-}
-
-.debate-chat-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 19px 21px;
-    border-bottom: 1px solid var(--line);
-}
-
-.debate-chat-header h2 {
-    margin: 6px 0 0;
-    font: 600 23px var(--serif);
-}
-
-.debate-chat-header>span {
-    padding: 6px 9px;
-    color: #52712e;
-    background: #e4efcf;
-    font: 9px var(--mono);
-    white-space: nowrap;
-}
-
-.debate-chat-messages {
-    min-height: 280px;
-    max-height: 420px;
-    display: flex;
-    flex-direction: column;
-    gap: 15px;
-    overflow-y: auto;
-    padding: 22px;
-    background: #fcf6e9;
-}
-
-.chat-empty {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-    gap: 7px;
-    padding: 35px 10px;
-}
-
-.chat-empty p {
-    margin: 0;
-    font: 600 19px var(--serif);
-}
-
-.chat-empty span {
-    color: var(--muted);
-    font-size: 11px;
-}
-
-.chat-message {
-    width: fit-content;
-    max-width: min(78%, 540px);
-    padding: 12px 14px;
-    border: 1px solid var(--line);
-}
-
-.own-message {
-    align-self: flex-end;
-    background: #f6e9bb;
-    border-color: #d7c47d;
-}
-
-.opponent-message {
-    align-self: flex-start;
-    background: #fffaf0;
-}
-
-.chat-message-meta {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 7px;
-}
-
-.chat-message-meta strong {
-    font-size: 10px;
-}
-
-.chat-message-meta time {
-    color: var(--muted);
-    font: 9px var(--mono);
-}
-
-.chat-message>p {
-    margin: 0;
-    font-size: 12px;
-    line-height: 1.7;
-    overflow-wrap: anywhere;
-}
-
-.debate-chat-form {
-    display: flex;
-    align-items: flex-end;
-    gap: 12px;
-    padding: 16px 19px;
-    border-top: 1px solid var(--line);
-}
-
-.debate-chat-form>div {
-    flex: 1;
-    min-width: 0;
-    position: relative;
-}
-
-.debate-chat-form textarea {
-    display: block;
+html,
+body,
+#root {
     width: 100%;
-    min-height: 76px;
-    padding: 12px 13px 27px;
-    resize: vertical;
-    color: var(--ink);
-    background: #fffaf0;
-    border: 1px solid var(--line);
-    outline: none;
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+}
+
+html {
+    overflow: hidden;
+    scroll-behavior: auto;
+}
+
+body {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+}
+
+#root {
+    height: 100dvh;
+    overflow: hidden;
+}
+
+/* =========================================
+   HOMEPAGE — FIT EVERYTHING IN ONE SCREEN
+========================================= */
+
+.site-shell {
+    width: min(100% - 48px, 1160px);
+    height: 100dvh;
+    min-height: 0;
+    margin: 0 auto;
+    padding: 12px 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.topbar {
+    flex: 0 0 58px;
+    min-height: 58px;
+}
+
+.main-layout {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Hero takes less vertical space */
+
+.hero-panel {
+    flex: 0 0 auto;
+    min-height: 0;
+    padding: clamp(18px, 3vh, 30px) clamp(22px, 3vw, 38px);
+    gap: 28px;
+    grid-template-columns: 1.04fr .96fr;
+}
+
+.hero-copy h1 {
+    margin: 13px 0 10px;
+    font-size: clamp(36px, 4.2vw, 54px);
+    line-height: 1.02;
+}
+
+.hero-description {
     font-size: 12px;
     line-height: 1.6;
 }
 
-.debate-chat-form textarea:focus {
-    border-color: var(--orange);
+.hero-actions {
+    margin-top: 15px;
 }
 
-.debate-chat-form textarea::placeholder {
-    color: #a69a88;
+.hero-note {
+    margin-top: 13px;
 }
 
-.debate-chat-form>div>span {
-    position: absolute;
-    right: 10px;
-    bottom: 8px;
-    color: var(--muted);
-    font: 9px var(--mono);
+.hero-visual {
+    max-width: 350px;
 }
 
-.debate-chat-form button {
-    min-height: 39px;
-    padding: 0 17px;
-    color: var(--ink);
-    background: var(--orange);
-    border: 1px solid var(--ink);
-    box-shadow: 2px 2px 0 var(--ink);
-    font-size: 11px;
-    font-weight: 700;
-    transition: .15s ease;
+.debate-preview {
+    padding: 14px;
 }
 
-.debate-chat-form button:hover:not(:disabled) {
-    transform: translate(-1px, -1px);
-    box-shadow: 3px 3px 0 var(--ink);
+.preview-question {
+    padding: 12px 0;
+    font-size: 21px;
 }
 
-.debate-chat-form button:disabled {
-    cursor: not-allowed;
-    opacity: .45;
-    box-shadow: none;
+.opponent-card {
+    padding: 9px;
 }
 
-.chat-error {
+.preview-footer {
+    margin-top: 9px;
+    padding: 8px 5px;
+}
+
+/* Topic discovery uses remaining viewport height */
+
+.topics-section {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 17px 22px 12px;
+    overflow: hidden;
+}
+
+.section-heading {
+    flex: 0 0 auto;
+}
+
+.section-heading h2 {
+    margin: 5px 0 3px;
+    font-size: 24px;
+}
+
+.section-heading p {
     margin: 0;
-    padding: 9px 19px;
-    color: #a24d2d;
-    background: #f6dfd0;
-    font-size: 11px;
 }
 
-.debate-room-content>p:last-child {
-    margin-top: 20px;
-    font: 10px var(--mono);
+.topic-toolbar {
+    flex: 0 0 auto;
+    margin: 12px 0;
+}
+
+.category-list {
+    flex-wrap: nowrap;
+    overflow: hidden;
+}
+
+.category-button {
+    flex-shrink: 0;
+}
+
+.topics-grid {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-content: start;
+    row-gap: 10px;
+    column-gap: 17px;
+    padding: 3px 5px 8px 0;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+}
+
+.topics-grid::-webkit-scrollbar {
+    width: 5px;
+}
+
+.topics-grid::-webkit-scrollbar-thumb {
+    background: var(--line);
+    border-radius: 10px;
+}
+
+.topic-card {
+    padding-bottom: 7px;
+}
+
+.topic-card h3 {
+    min-height: 0;
+    margin: 6px 0 4px;
+    font-size: 15px;
+}
+
+.topic-description {
+    min-height: 0;
+    margin-bottom: 7px;
+    font-size: 8px;
+}
+
+.side-options>div {
+    padding: 6px;
+}
+
+.challenge-button {
+    min-height: 28px;
+    margin-top: 6px;
+}
+
+.topic-bottom {
+    margin-top: 6px;
+}
+
+.site-footer {
+    flex: 0 0 27px;
+    min-height: 27px;
+    padding-top: 5px;
 }
 
 /* =========================================
-   MOBILE
+   THE DEBATE — LIVE ROOM
+   One viewport. Only the message history scrolls.
 ========================================= */
 
-@media (max-width: 600px) {
+html,
+body,
+#root {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+}
+
+body:has(.debate-room) {
+    overflow: hidden;
+}
+
+#root:has(.debate-room) {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.debate-room {
+    --room-paper: var(--card, #fffaf0);
+    --room-ink: var(--ink, #27231d);
+    --room-line: var(--line, #d8cdbb);
+    --room-muted: var(--muted, #897f70);
+    --room-orange: var(--orange, #ee6840);
+
+    width: min(calc(100% - 40px), 1180px);
+    height: 100dvh;
+    min-height: 0;
+    max-height: 100dvh;
+    margin: 0 auto;
+    padding: 12px 0;
+    box-sizing: border-box;
+
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    color: var(--room-ink);
+    font-family: var(--sans, Arial, sans-serif);
+}
+
+/* Header: same brand lockup as the homepage */
+
+.debate-room-header {
+    position: relative;
+    z-index: 1;
+    flex: 0 0 62px;
+    min-height: 62px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 0 18px;
+    background: var(--room-paper);
+    border: 1px solid var(--room-ink);
+    box-shadow: 3px 3px 0 var(--room-ink);
+}
+
+.room-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    white-space: nowrap;
+}
+
+.room-brand-icon {
+    width: 36px;
+    height: 36px;
+    flex: 0 0 36px;
+    display: grid;
+    place-items: center;
+    color: var(--room-ink);
+    background: var(--yellow, #f5df54);
+    border: 1px solid var(--room-ink);
+}
+
+.room-brand-name {
+    color: var(--room-ink);
+    font-family: var(--sans, Arial, sans-serif);
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: -1px;
+}
+
+.room-brand-name span {
+    color: var(--room-orange);
+}
+
+.room-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.room-leave-button {
+    min-height: 35px;
+    padding: 8px 13px;
+    color: var(--room-ink);
+    background: transparent;
+    border: 1px solid var(--room-line);
+    font: 10px var(--mono, monospace);
+    cursor: pointer;
+    transition: color .18s ease, background .18s ease, border-color .18s ease;
+}
+
+.room-leave-button:hover {
+    color: #fffaf0;
+    background: #bd593d;
+    border-color: #bd593d;
+}
+
+.room-live-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--room-muted);
+    font: 9px var(--mono, monospace);
+    letter-spacing: 1px;
+    white-space: nowrap;
+}
+
+.status-dot {
+    width: 7px;
+    height: 7px;
+    flex: 0 0 7px;
+    border-radius: 50%;
+    background: #d59b43;
+}
+
+.status-dot.online {
+    background: #78a66a;
+    box-shadow: 0 0 0 3px rgba(120, 166, 106, .15);
+}
+
+/* Room content */
+
+.debate-room-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 17px 19px 18px;
+    box-sizing: border-box;
+    overflow: hidden;
+    background: rgba(255, 248, 235, .94);
+    border: 1px solid var(--room-ink);
+    border-top: 0;
+}
+
+/* Topic appears once. No repeated side/participant panels. */
+
+.room-context {
+    flex: 0 0 auto;
+    min-width: 0;
+    padding: 0 1px 11px;
+    border-bottom: 1px solid var(--room-line);
+}
+
+.room-eyebrow {
+    display: block;
+    margin-bottom: 5px;
+    color: var(--room-orange);
+    font: 9px var(--mono, monospace);
+    letter-spacing: 1.3px;
+}
+
+.room-context h1 {
+    margin: 0;
+    font: 600 clamp(25px, 2.8vw, 34px)/1.08 var(--serif, Georgia, serif);
+    letter-spacing: -1px;
+    overflow-wrap: anywhere;
+}
+
+.room-context p {
+    margin: 5px 0 0;
+    color: var(--room-muted);
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+/* Chat is the primary element and fills remaining height */
+
+.debate-chat {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--room-paper);
+    border: 1px solid var(--room-ink);
+    box-shadow: 3px 3px 0 var(--room-ink);
+}
+
+/* Opponent shown once */
+
+.debate-chat-header {
+    flex: 0 0 58px;
+    min-height: 58px;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 0 16px;
+    background: var(--room-paper);
+    border-bottom: 1px solid var(--room-line);
+}
+
+.chat-opponent-avatar {
+    width: 36px;
+    height: 36px;
+    flex: 0 0 36px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background: #f0e7d7;
+    border: 1px solid #e2d7c5;
+    border-radius: 50%;
+}
+
+.room-country-flag {
+    display: block;
+    width: 23px;
+    height: 16px;
+    background-position: center;
+    background-size: cover;
+    border-radius: 2px;
+    box-shadow: 0 0 0 1px rgba(39, 35, 29, .08);
+}
+
+.room-flag-placeholder {
+    width: 12px;
+    height: 12px;
+    border: 1px solid #b9ad9a;
+    border-radius: 50%;
+    background: #e8dece;
+}
+
+.chat-header-person {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.chat-header-person h2 {
+    margin: 0;
+    overflow: hidden;
+    color: var(--room-ink);
+    font-size: 12px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.chat-header-person span {
+    color: var(--room-muted);
+    font-size: 10px;
+}
+
+.chat-header-secure {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--room-muted);
+    font: 9px var(--mono, monospace);
+    letter-spacing: .5px;
+    white-space: nowrap;
+}
+
+
+/* Opponent presence: keep the room open, pause sending while they are away. */
+.opponent-offline-notice {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 5px 9px;
+    padding: 8px 12px;
+    color: #80533d;
+    background: #f8ead8;
+    border-bottom: 1px solid var(--room-line);
+    font-size: 10px;
+    text-align: center;
+}
+
+.opponent-offline-notice strong {
+    color: #9b4d32;
+    font-weight: 600;
+}
+
+.opponent-offline-notice span {
+    color: var(--room-muted);
+}
+
+/* Scroll is confined to this message list */
+
+.debate-chat-messages {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    padding: 18px 22px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background:
+        radial-gradient(circle, rgba(129, 118, 101, .065) 1px, transparent 1px),
+        #f5ecdd;
+    background-size: 18px 18px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--room-line) transparent;
+}
+
+.debate-chat-messages::-webkit-scrollbar {
+    width: 5px;
+}
+
+.debate-chat-messages::-webkit-scrollbar-thumb {
+    background: var(--room-line);
+    border-radius: 10px;
+}
+
+/* WhatsApp-like message bubbles */
+
+.chat-message {
+    width: fit-content;
+    max-width: min(72%, 560px);
+    display: flex;
+    flex-direction: column;
+    align-self: flex-start;
+    gap: 4px;
+    padding: 10px 13px;
+    overflow-wrap: anywhere;
+    background: #fffaf0;
+    border: 1px solid #e4d8c5;
+    border-radius: 12px 12px 12px 3px;
+    animation: message-enter .18s ease-out;
+}
+
+.chat-message.own-message {
+    align-self: flex-end;
+    background: #e5edcf;
+    border-color: #c2d3a5;
+    border-radius: 12px 12px 3px 12px;
+}
+
+.chat-sender-name {
+    color: #a65c3c;
+    font-size: 10px;
+    font-weight: 600;
+}
+
+.chat-message p {
+    margin: 0;
+    color: var(--room-ink);
+    font-size: 12px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+}
+
+.chat-message time {
+    align-self: flex-end;
+    color: var(--room-muted);
+    font: 8px var(--mono, monospace);
+}
+
+/* Empty state */
+
+.chat-empty {
+    flex: 1 1 auto;
+    min-height: 100px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    text-align: center;
+}
+
+.chat-empty h3 {
+    margin: 0;
+    color: var(--room-ink);
+    font: 600 21px var(--serif, Georgia, serif);
+}
+
+.chat-empty p {
+    margin: 0;
+    color: var(--room-muted);
+    font-size: 11px;
+}
+
+/* Error notice */
+
+.chat-error {
+    flex: 0 0 auto;
+    margin: 0;
+    padding: 7px 14px;
+    color: #a3442f;
+    background: #fff0e9;
+    font-size: 10px;
+}
+
+/* Composer stays pinned below the message list */
+
+.debate-chat-form {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 13px 7px;
+    background: var(--room-paper);
+    border-top: 1px solid var(--room-line);
+}
+
+.debate-chat-form textarea {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 43px;
+    max-height: 96px;
+    padding: 11px 16px;
+    resize: none;
+    color: var(--room-ink);
+    background: #f7f0e3;
+    border: 1px solid var(--room-line);
+    border-radius: 24px;
+    outline: none;
+    font: 12px/1.45 var(--sans, Arial, sans-serif);
+    transition: border-color .18s ease, background .18s ease;
+}
+
+.debate-chat-form textarea:focus {
+    background: #fffaf0;
+    border-color: var(--room-orange);
+}
+
+.debate-chat-form textarea::placeholder {
+    color: #a59b8b;
+}
+
+.debate-chat-form button {
+    width: 43px;
+    height: 43px;
+    flex: 0 0 43px;
+    display: grid;
+    place-items: center;
+    color: var(--room-ink);
+    background: var(--room-orange);
+    border: 1px solid var(--room-ink);
+    border-radius: 50%;
+    box-shadow: 2px 2px 0 var(--room-ink);
+    cursor: pointer;
+    transition: transform .15s ease, opacity .15s ease;
+}
+
+.debate-chat-form button:hover:not(:disabled) {
+    transform: translateY(-2px);
+}
+
+.debate-chat-form button:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+.chat-input-hint {
+    flex: 0 0 auto;
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0 16px 8px;
+    color: var(--room-muted);
+    background: var(--room-paper);
+    font: 8px var(--mono, monospace);
+}
+
+/* Loading / error state */
+
+.debate-room-state {
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    text-align: center;
+}
+
+.room-loader {
+    width: 25px;
+    height: 25px;
+    border: 2px solid var(--room-line);
+    border-top-color: var(--room-orange);
+    border-radius: 50%;
+    animation: room-spin .7s linear infinite;
+}
+
+@keyframes room-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes message-enter {
+    from {
+        opacity: 0;
+        transform: translateY(5px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Laptop height: preserve the one-screen layout */
+
+@media (max-height: 760px) and (min-width: 651px) {
     .debate-room {
-        width: 100%;
-        padding: 0 0 20px;
+        padding: 7px 0;
     }
 
     .debate-room-header {
-        padding: 12px 15px;
-        border-left: 0;
-        border-right: 0;
-        box-shadow: none;
+        flex-basis: 52px;
+        min-height: 52px;
     }
 
     .debate-room-content {
-        padding: 23px 15px;
-        border-left: 0;
-        border-right: 0;
+        gap: 9px;
+        padding: 12px 16px;
     }
 
-    .debate-sides,
-    .debate-participants {
-        gap: 8px;
+    .room-context {
+        padding-bottom: 8px;
     }
 
-    .debate-sides article {
-        padding: 13px;
-    }
-
-    .debate-sides h2 {
-        font-size: 17px;
-    }
-
-    .debate-participants>div {
-        padding: 12px;
-    }
-
-    .debate-chat {
-        margin-top: 20px;
-        box-shadow: 2px 2px 0 var(--ink);
+    .room-context h1 {
+        font-size: 27px;
     }
 
     .debate-chat-header {
-        padding: 15px;
-    }
-
-    .debate-chat-header h2 {
-        font-size: 20px;
+        flex-basis: 50px;
+        min-height: 50px;
     }
 
     .debate-chat-messages {
-        min-height: 250px;
-        max-height: 380px;
-        padding: 14px;
-    }
-
-    .chat-message {
-        max-width: 90%;
+        padding: 12px 18px;
     }
 
     .debate-chat-form {
-        align-items: stretch;
-        flex-direction: column;
-        padding: 13px;
+        padding-top: 8px;
+    }
+
+    .chat-input-hint {
+        padding-bottom: 6px;
+    }
+}
+
+/* Mobile */
+
+@media (max-width: 650px) {
+    .debate-room {
+        width: 100%;
+        padding: 0;
+    }
+
+    .debate-room-header {
+        flex-basis: 56px;
+        min-height: 56px;
+        padding: 0 10px;
+        gap: 8px;
+    }
+
+    .room-brand {
+        gap: 7px;
+    }
+
+    .room-brand-icon {
+        width: 31px;
+        height: 31px;
+        flex-basis: 31px;
+    }
+
+    .room-brand-name {
+        font-size: 16px;
+    }
+
+    .room-header-actions {
+        gap: 9px;
+    }
+
+    .room-leave-button {
+        min-height: 31px;
+        padding: 7px 8px;
+        font-size: 8px;
+    }
+
+    .room-live-status {
+        gap: 5px;
+        font-size: 7px;
+        letter-spacing: .4px;
+    }
+
+    .debate-room-content {
+        gap: 9px;
+        padding: 12px 10px 10px;
+    }
+
+    .room-context {
+        padding: 0 2px 8px;
+    }
+
+    .room-context h1 {
+        font-size: clamp(22px, 6vw, 27px);
+    }
+
+    .room-context p {
+        font-size: 10px;
+    }
+
+    .debate-chat-header {
+        flex-basis: 52px;
+        min-height: 52px;
+        padding: 0 10px;
+        gap: 9px;
+    }
+
+    .chat-opponent-avatar {
+        width: 32px;
+        height: 32px;
+        flex-basis: 32px;
+    }
+
+    .chat-header-secure {
+        gap: 4px;
+        font-size: 7px;
+    }
+
+    .debate-chat-messages {
+        gap: 9px;
+        padding: 12px 10px;
+    }
+
+    .chat-message {
+        max-width: 86%;
+        padding: 9px 11px;
+    }
+
+    .chat-message p {
+        font-size: 11px;
+    }
+
+    .debate-chat-form {
+        gap: 7px;
+        padding: 8px 8px 6px;
+    }
+
+    .debate-chat-form textarea {
+        min-height: 40px;
+        padding: 9px 13px;
+        font-size: 12px;
     }
 
     .debate-chat-form button {
-        width: 100%;
+        width: 39px;
+        height: 39px;
+        flex-basis: 39px;
+    }
+
+    .chat-input-hint {
+        padding: 0 11px 7px;
+        font-size: 7px;
+    }
+}
+
+@media (max-width: 360px) {
+    .room-header-actions {
+        gap: 6px;
+    }
+
+    .room-live-status {
+        font-size: 6px;
+    }
+
+    .room-brand-name {
+        font-size: 14px;
+    }
+
+    .chat-header-secure span {
+        display: none;
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .debate-chat-form button {
-        transition: none;
+
+    .debate-room *,
+    .debate-room *::before,
+    .debate-room *::after {
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
     }
 }
