@@ -24,7 +24,7 @@ import {
   X,
 } from 'lucide-react'
 
-import './index.css'
+import './App.css'
 
 type Topic = {
   id: string

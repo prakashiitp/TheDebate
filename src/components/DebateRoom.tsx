@@ -6,6 +6,7 @@ import {
   type FormEvent,
   type KeyboardEvent,
 } from 'react'
+import './DebateRoom.css'
 import { supabase } from '../lib/supabase'
 import { Send, ShieldCheck, Swords } from 'lucide-react'
 import 'flag-icons/css/flag-icons.min.css'
@@ -72,13 +73,52 @@ export default function DebateRoom({
   const [messageInput, setMessageInput] = useState('')
   const [sending, setSending] = useState(false)
   const [chatError, setChatError] = useState('')
+
   const [connected, setConnected] = useState(false)
   const [opponentOnline, setOpponentOnline] = useState(false)
   const [presenceReady, setPresenceReady] = useState(false)
 
+  const [opponentLastSeenAt, setOpponentLastSeenAt] =
+    useState<string | null>(null)
+
+  const [sessionEnded, setSessionEnded] = useState(false)
+  const [endedBy, setEndedBy] = useState<string | null>(null)
+  const [leaving, setLeaving] = useState(false)
+
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null)
   const messagesEndRef = useRef<HTMLDivElement | null>(null)
   const inputRef = useRef<HTMLTextAreaElement | null>(null)
+
+  // Send a heartbeat every 15 seconds while connected.
+  useEffect(() => {
+    if (!room || !connected || sessionEnded) return
+
+    let active = true
+
+    const sendHeartbeat = async () => {
+      const { error } = await supabase.rpc(
+        'heartbeat_debate_session',
+        {
+          p_session_id: sessionId,
+        }
+      )
+
+      if (error && active) {
+        console.error('Debate heartbeat failed:', error)
+      }
+    }
+
+    void sendHeartbeat()
+
+    const heartbeatInterval = window.setInterval(() => {
+      void sendHeartbeat()
+    }, 15000)
+
+    return () => {
+      active = false
+      window.clearInterval(heartbeatInterval)
+    }
+  }, [sessionId, room, connected, sessionEnded])
 
   // Load the debate and participant details.
   useEffect(() => {
@@ -102,7 +142,16 @@ export default function DebateRoom({
 
         const { data: session, error: sessionError } = await supabase
           .from('debate_sessions')
-          .select('id, topic_id, participant_a, participant_b')
+          .select(`
+            id,
+            topic_id,
+            participant_a,
+            participant_b,
+            status,
+            ended_by,
+            participant_a_last_seen_at,
+            participant_b_last_seen_at
+          `)
           .eq('id', sessionId)
           .single()
 
@@ -118,6 +167,14 @@ export default function DebateRoom({
         const opponentId = isParticipantA
           ? session.participant_b
           : session.participant_a
+
+        const opponentLastSeen = isParticipantA
+          ? session.participant_b_last_seen_at
+          : session.participant_a_last_seen_at
+
+        if (!cancelled) {
+          setOpponentLastSeenAt(opponentLastSeen)
+        }
 
         const [
           { data: topic, error: topicError },
@@ -148,6 +205,11 @@ export default function DebateRoom({
         if (opponentError) throw opponentError
 
         if (!cancelled) {
+          if (session.status !== 'active') {
+            setSessionEnded(true)
+            setEndedBy(session.ended_by ?? null)
+          }
+
           setRoom({
             title: topic.title,
             description: topic.description ?? '',
@@ -180,7 +242,7 @@ export default function DebateRoom({
     }
   }, [sessionId])
 
-  // Realtime chat connection.
+  // Realtime chat connection and session updates.
   useEffect(() => {
     if (!room) return
 
@@ -201,6 +263,7 @@ export default function DebateRoom({
     })
 
     channel
+      // Track whether the opponent is online.
       .on('presence', { event: 'sync' }, () => {
         if (!active) return
 
@@ -208,7 +271,9 @@ export default function DebateRoom({
           string,
           Array<{ user_id?: string }>
         >
+
         const participants = Object.values(state).flat()
+
         const isOpponentOnline = participants.some(
           (participant) => participant.user_id === room.opponentUserId
         )
@@ -216,8 +281,62 @@ export default function DebateRoom({
         setOpponentOnline(isOpponentOnline)
         setPresenceReady(true)
       })
-      .on('broadcast', { event: 'chat-message' }, ({ payload }) => {
+
+      // Listen for database session and heartbeat updates.
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'debate_sessions',
+          filter: `id=eq.${sessionId}`,
+        },
+        ({ new: updatedSession }) => {
+          if (!active) return
+
+          const session = updatedSession as {
+            status?: string
+            ended_by?: string | null
+            participant_a_last_seen_at?: string | null
+            participant_b_last_seen_at?: string | null
+          }
+
+          const latestOpponentLastSeen =
+            room.opponentSide === 'B'
+              ? session.participant_b_last_seen_at
+              : session.participant_a_last_seen_at
+
+          setOpponentLastSeenAt(latestOpponentLastSeen ?? null)
+
+          if (session.status && session.status !== 'active') {
+            setSessionEnded(true)
+            setEndedBy(session.ended_by ?? null)
+            setMessageInput('')
+            setChatError('')
+          }
+        }
+      )
+
+      // Listen for immediate session-ended broadcasts.
+      .on('broadcast', { event: 'session-ended' }, ({ payload }) => {
         if (!active) return
+
+        const event = payload as {
+          sessionId?: string
+          endedBy?: string
+        }
+
+        if (event.sessionId !== sessionId) return
+
+        setSessionEnded(true)
+        setEndedBy(event.endedBy ?? null)
+        setMessageInput('')
+        setChatError('')
+      })
+
+      // Listen for incoming chat messages.
+      .on('broadcast', { event: 'chat-message' }, ({ payload }) => {
+        if (!active || sessionEnded) return
 
         const message = payload as ChatMessage
 
@@ -243,6 +362,7 @@ export default function DebateRoom({
           return [...current, message]
         })
       })
+
       .subscribe((status) => {
         if (!active) return
 
@@ -250,6 +370,7 @@ export default function DebateRoom({
           channelRef.current = channel
           setConnected(true)
           setChatError('')
+
           void channel.track({
             user_id: room.myUserId,
             username: room.myUsername,
@@ -272,7 +393,7 @@ export default function DebateRoom({
       setConnected(false)
       void supabase.removeChannel(channel)
     }
-  }, [sessionId, room])
+  }, [sessionId, room, sessionEnded])
 
   // Keep the latest message visible.
   useEffect(() => {
@@ -290,7 +411,12 @@ export default function DebateRoom({
 
     const content = messageInput.trim()
 
-    if (!content || content.length > MAX_MESSAGE_LENGTH || sending) {
+    if (
+      !content ||
+      content.length > MAX_MESSAGE_LENGTH ||
+      sending ||
+      sessionEnded
+    ) {
       return
     }
 
@@ -341,6 +467,49 @@ export default function DebateRoom({
     }
   }
 
+  // End the session for both participants.
+  const handleLeaveDebate = async () => {
+    if (!room || leaving || sessionEnded) return
+
+    setLeaving(true)
+    setChatError('')
+
+    try {
+      const { error: leaveError } = await supabase.rpc(
+        'leave_debate_session',
+        { p_session_id: sessionId }
+      )
+
+      if (leaveError) throw leaveError
+
+      const channel = channelRef.current
+
+      if (channel) {
+        await channel.send({
+          type: 'broadcast',
+          event: 'session-ended',
+          payload: {
+            sessionId,
+            endedBy: room.myUserId,
+          },
+        })
+      }
+
+      setEndedBy(room.myUserId)
+      setSessionEnded(true)
+      setMessageInput('')
+    } catch (err) {
+      console.error('Leave debate error:', err)
+      setChatError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to leave the debate. Please try again.'
+      )
+    } finally {
+      setLeaving(false)
+    }
+  }
+
   // Enter sends. Shift + Enter adds a new line.
   const handleInputKeyDown = (
     event: KeyboardEvent<HTMLTextAreaElement>
@@ -371,6 +540,59 @@ export default function DebateRoom({
     )
   }
 
+  if (sessionEnded) {
+    const opponentLeft = endedBy !== null && endedBy !== room.myUserId
+
+    return (
+      <main className="debate-room">
+        <header className="debate-room-header">
+          <div className="room-brand" aria-label="TheDebate">
+            <span className="room-brand-icon">
+              <Swords size={19} strokeWidth={2.4} />
+            </span>
+
+            <span className="room-brand-name">
+              the<span>debate</span>
+            </span>
+          </div>
+
+          <div className="room-live-status">
+            <span className="status-dot" />
+            CHAT ENDED
+          </div>
+        </header>
+
+        <section className="debate-room-content debate-ended-content">
+          <div className="debate-ended-card">
+            <span className="room-eyebrow">DEBATE ENDED</span>
+
+            <h1>
+              {opponentLeft
+                ? 'Your opponent left the debate.'
+                : 'You left the debate.'}
+            </h1>
+
+            <p>
+              {opponentLeft
+                ? 'This conversation has ended. You can find another person and start a new debate.'
+                : 'Your conversation has ended. Ready for another discussion?'}
+            </p>
+
+            <div className="debate-ended-actions">
+              <button className="room-next-button" onClick={onLeave}>
+                Find another debate
+              </button>
+
+              <span>
+                You'll return to the topics page to choose your next debate.
+              </span>
+            </div>
+          </div>
+        </section>
+      </main>
+    )
+  }
+
   return (
     <main className="debate-room">
       <header className="debate-room-header">
@@ -378,6 +600,7 @@ export default function DebateRoom({
           <span className="room-brand-icon">
             <Swords size={19} strokeWidth={2.4} />
           </span>
+
           <span className="room-brand-name">
             the<span>debate</span>
           </span>
@@ -388,13 +611,18 @@ export default function DebateRoom({
             <span className={connected ? 'status-dot online' : 'status-dot'} />
             {connected ? 'LIVE' : 'CONNECTING'}
           </div>
-          <button className="room-leave-button" onClick={onLeave}>
-            Leave debate
+
+          <button
+            className="room-leave-button"
+            onClick={handleLeaveDebate}
+            disabled={leaving}
+          >
+            {leaving ? 'Leaving...' : 'Leave debate'}
           </button>
         </div>
       </header>
 
-      {/* Only topic context + conversation */}
+      {/* Topic context + conversation */}
       <section className="debate-room-content">
         <div className="room-context">
           <span className="room-eyebrow">LIVE DEBATE</span>
@@ -411,6 +639,7 @@ export default function DebateRoom({
 
             <div className="chat-header-person">
               <h2>{room.opponentUsername}</h2>
+
               <span>
                 Side {room.opponentSide} · {
                   !connected
@@ -433,7 +662,9 @@ export default function DebateRoom({
           {!opponentOnline && presenceReady && connected && (
             <div className="opponent-offline-notice" role="status">
               <strong>Opponent disconnected</strong>
-              <span>Chat is paused. You can continue when they reconnect.</span>
+              <span>
+                Chat is paused. You can continue when they reconnect.
+              </span>
             </div>
           )}
 
@@ -441,9 +672,7 @@ export default function DebateRoom({
             {messages.length === 0 ? (
               <div className="chat-empty">
                 <h3>Start the debate.</h3>
-                <p>
-                  Share your opening argument with your opponent.
-                </p>
+                <p>Share your opening argument with your opponent.</p>
               </div>
             ) : (
               messages.map((message) => {
@@ -495,13 +724,24 @@ export default function DebateRoom({
               }
               maxLength={MAX_MESSAGE_LENGTH}
               rows={1}
-              disabled={sending || !connected || !opponentOnline}
+              disabled={
+                sessionEnded ||
+                sending ||
+                !connected ||
+                !opponentOnline
+              }
               aria-label="Write a debate message"
             />
 
             <button
               type="submit"
-              disabled={!messageInput.trim() || sending || !connected || !opponentOnline}
+              disabled={
+                sessionEnded ||
+                !messageInput.trim() ||
+                sending ||
+                !connected ||
+                !opponentOnline
+              }
               aria-label="Send message"
               title="Send message"
             >
